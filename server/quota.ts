@@ -9,7 +9,7 @@ import { getSetting, nowIso, now, freeMode } from "./util.ts";
 import { isPaidProvider, getProvider, FREE_TIER_PROVIDERS } from "./providers/index.ts";
 export { FREE_TIER_PROVIDERS };
 
-export type QuotaPurpose = "serp" | "transparency";
+export type QuotaPurpose = "serp" | "transparency" | "enrichment"; // não-SERP usa a reserva
 
 export function recordUsage(provider: string, kind: string, ok = true, ref?: string) {
   insert("api_usage", { provider, kind, at: nowIso(), ok: ok ? 1 : 0, ref: ref || null });

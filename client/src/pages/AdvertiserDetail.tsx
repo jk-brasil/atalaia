@@ -15,6 +15,7 @@ export default function AdvertiserDetail() {
   const [tab, setTab] = useState("visao");
   const [edit, setEdit] = useState(false);
   const [contact, setContact] = useState(false);
+  const [finder, setFinder] = useState(false);
   const { data: d, error, loading, reload } = useApi(`/advertisers/${id}${query}`, [id, query]);
   if (error) return <ErrorBox error={error} retry={reload} />;
   if (loading && !d) return <Loading rows={10} />;
@@ -79,12 +80,13 @@ export default function AdvertiserDetail() {
           </Card>
           <div className="stack lg">
             <Card title="Domínios" flush><Table rows={d.domains.map((x: any) => ({ ...x, id: x.domain }))} cols={[{ key: "domain", label: "Domínio", render: (r) => <span className="row"><Globe size={14} />{r.domain}</span> }, { key: "source", label: "Fonte" }, { key: "confidence", label: "Conf.", render: (r) => pct(r.confidence, 0) }]} /></Card>
-            <Card title="Contatos" actions={canEdit(user) && <Button size="sm" icon={<Plus size={14} />} onClick={() => setContact(true)}>Adicionar</Button>} flush>
+            <Card title="Contatos" actions={canEdit(user) && <><Button size="sm" icon={<Search size={14} />} onClick={() => setFinder(true)}>Localizar contato</Button><Button size="sm" icon={<Plus size={14} />} onClick={() => setContact(true)}>Adicionar</Button></>} flush>
               <Table rows={d.contacts} empty="Nenhum contato. Comunicações não podem ser enviadas sem destinatário válido." cols={[
                 { key: "name", label: "Nome" }, { key: "role", label: "Cargo/área", render: (r) => [r.role, r.area].filter(Boolean).join(" · ") || "—" }, { key: "email", label: "E-mail" },
                 { key: "source", label: "Fonte", render: (r) => <span className="faint" style={{ fontSize: 12 }}>{r.source}</span> },
-                { key: "invalid", label: "Status", render: (r) => r.invalid ? <Badge tone="crit">inválido</Badge> : <Badge tone={r.validation === "validado" ? "good" : "warn"}>{r.validation}</Badge> },
+                { key: "invalid", label: "Status", render: (r) => r.invalid ? <Badge tone="crit">inválido</Badge> : <Badge tone={r.validation === "validado" ? "good" : "warn"} title={r.validation === "sugerido" ? "E-mail deduzido: não é usado como destinatário até ser validado" : undefined}>{r.validation}</Badge> },
                 { key: "x", label: "", render: (r) => canEdit(user) && <Button size="sm" tone="ghost" onClick={async () => { await api(`/contacts/${r.id}`, { method: "PUT", body: { ...r, invalid: r.invalid ? 0 : 1 } }); reload(); }}>{r.invalid ? "Reativar" : "Marcar inválido"}</Button> },
+                { key: "v", label: "", render: (r) => canEdit(user) && !r.invalid && r.validation !== "validado" && <Button size="sm" tone="ghost" onClick={async () => { if (!confirm(`Confirmar ${r.email}?\n\nSó valide se o e-mail foi confirmado pela própria pessoa, pela empresa ou por fonte oficial. E-mails validados podem ser usados como destinatários de notificações.`)) return; await api(`/contacts/${r.id}`, { method: "PUT", body: { ...r, validation: "validado" } }); reload(); }}>Validar</Button> },
               ]} />
             </Card>
             <Card title="Observações internas"><p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{a.notes || <span className="faint">—</span>}</p></Card>
@@ -97,6 +99,7 @@ export default function AdvertiserDetail() {
         </div>}
       </div>
       {edit && <EditAdvertiser a={a} onClose={() => setEdit(false)} onSaved={() => { setEdit(false); reload(); }} />}
+      {finder && <ContactFinder adv={a} onClose={() => setFinder(false)} onSaved={reload} />}
       {contact && <AddContact id={a.id} onClose={() => setContact(false)} onSaved={() => { setContact(false); reload(); }} />}
     </>
   );
@@ -149,5 +152,76 @@ function TransparencyCard({ id }: { id: number }) {
       ]} />
       <p className="faint" style={{ padding: "0 12px", fontSize: 12 }}>O Centro de Transparência não informa palavras-chave contratadas nem localidades: um criativo listado não prova lance na marca.</p>
     </Card>
+  );
+}
+
+/** Busca booleana (Google + LinkedIn) para associar nome a e-mail. Resultado é sempre SUGESTÃO. */
+function ContactFinder({ adv, onClose, onSaved }: { adv: any; onClose: () => void; onSaved: () => void }) {
+  const { meta, toast } = useApp();
+  const [f, setF] = useState({ name: "", role: "", area: "marketing", company: adv.name || adv.legal_name || "", domain: adv.primary_domain || "" });
+  const [r, setR] = useState<any>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const serp = meta.providers.find((p: any) => p.id === "serpapi");
+  const go = async (runSearch: boolean) => {
+    setBusy(runSearch ? "run" : "build");
+    try { setR(await api(`/advertisers/${adv.id}/contact-finder`, { body: { ...f, runSearch } })); }
+    catch (e: any) { toast(e.message, true); } finally { setBusy(null); }
+  };
+  const save = async (c: { name?: string; role?: string; email: string; confidence: number; basis: string; profileUrl?: string }) => {
+    try { await api(`/advertisers/${adv.id}/contacts/suggested`, { body: { ...c, area: f.area, lookupId: r?.lookupId } }); toast(`${c.email} salvo como sugerido (não é usado em envios até ser validado).`); onSaved(); }
+    catch (e: any) { toast(e.message, true); }
+  };
+  const copy = (t: string) => navigator.clipboard?.writeText(t).then(() => toast("Copiado"));
+  const MX: Record<string, [string, string]> = { aceita_email: ["domínio recebe e-mail (MX)", "good"], sem_mx: ["domínio sem servidor de e-mail", "crit"], nao_verificado: ["MX não verificado", "warn"] };
+  return (
+    <Modal wide title="Localizar contato — busca booleana" onClose={onClose} footer={<Button onClick={onClose}>Fechar</Button>}>
+      <div className="stack lg">
+        <Note>A plataforma monta as buscas e, se você pedir, executa as do Google pelo SerpApi, lendo apenas título e trecho dos resultados. O LinkedIn é aberto por você, logado; a plataforma não acessa o LinkedIn. O e-mail é <b>deduzido</b> do padrão da empresa e entra como <b>sugerido</b>: só vira destinatário depois de confirmado com a pessoa ou com fonte oficial. Nenhuma caixa de e-mail é testada.</Note>
+        <div className="grid g3">
+          <Field label="Nome do contato" hint="vazio = procurar pessoas por cargo"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: Maria Souza" /></Field>
+          <Field label="Cargos / termos" hint="separados por vírgula"><input className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} placeholder="marketing, jurídico, mídia paga" /></Field>
+          <Field label="Área (para o cadastro)"><select className="input" value={f.area} onChange={(e) => setF({ ...f, area: e.target.value })}><option value="marketing">Marketing</option><option value="juridico">Jurídico</option><option value="comercial">Comercial</option><option value="">Outra</option></select></Field>
+          <Field label="Empresa"><input className="input" value={f.company} onChange={(e) => setF({ ...f, company: e.target.value })} /></Field>
+          <Field label="Domínio de e-mail"><input className="input" value={f.domain} onChange={(e) => setF({ ...f, domain: e.target.value })} /></Field>
+          <div className="row" style={{ alignItems: "end", gap: 8 }}>
+            <Button loading={busy === "build"} disabled={!!busy || !f.company || !f.domain} onClick={() => go(false)}>Montar buscas</Button>
+            <Button tone="primary" icon={<Search size={14} />} loading={busy === "run"} disabled={!!busy || !serp?.configured || !f.company || !f.domain} onClick={() => go(true)} title={serp?.configured ? "Consome até 3 buscas da reserva da cota do SerpApi" : "Configure SERPAPI_KEY"}>Executar no Google</Button>
+          </div>
+        </div>
+        {r && <>
+          <Card flush title="Buscas booleanas" sub={<Badge tone={MX[r.mx.status]?.[1]}>{r.domain}: {MX[r.mx.status]?.[0]}</Badge>}>
+            <Table id="cf-queries" rows={[...r.queries.google.map((g: any) => ({ ...g, where: "Google" })), { id: "li", where: "LinkedIn", label: "Pessoas (abrir logado)", query: r.queries.linkedin.query, url: r.queries.linkedin.url }]} cols={[
+              { key: "where", label: "Onde" }, { key: "label", label: "Objetivo" },
+              { key: "query", label: "String booleana", className: "wrap", render: (x: any) => <span className="mono" style={{ fontSize: 12 }}>{x.query}</span> },
+              { key: "a", label: "", render: (x: any) => <span className="row" style={{ flexWrap: "nowrap" }}><Button size="sm" tone="ghost" onClick={() => copy(x.query)}>Copiar</Button><a className="btn sm" href={x.url} target="_blank" rel="noopener noreferrer">Abrir ↗</a></span> },
+            ]} />
+          </Card>
+          {r.name && <Card flush title={`E-mails sugeridos para ${r.name}`} sub={r.pattern ? `padrão do domínio: ${r.pattern.label} (${r.pattern.count} evidência${r.pattern.count > 1 ? "s" : ""})` : "padrão do domínio não identificado — confiança baixa"}>
+            <Table id="cf-cands" rows={r.candidates.map((c: any) => ({ ...c, id: c.email }))} cols={[
+              { key: "email", label: "E-mail", render: (c: any) => <span className="mono">{c.email}</span> },
+              { key: "pattern", label: "Padrão" }, { key: "confidence", label: "Confiança", num: true, render: (c: any) => pct(c.confidence, 0) },
+              { key: "basis", label: "Base", className: "wrap", render: (c: any) => <span className="faint" style={{ fontSize: 12 }}>{c.basis}</span> },
+              { key: "s", label: "", render: (c: any) => <Button size="sm" onClick={() => save({ name: r.name, role: f.role || undefined, email: c.email, confidence: c.confidence, basis: c.basis })}>Salvar como sugerido</Button> },
+            ]} />
+          </Card>}
+          {r.searches.length > 0 && <Card flush title="Perfis encontrados (título e trecho do Google)" sub={`${r.people.length} perfis · ${r.searches.length} buscas registradas como evidência`}>
+            <Table id="cf-people" rows={r.people.map((p: any) => ({ ...p, id: p.url }))} empty="Nenhum perfil do LinkedIn nos resultados." cols={[
+              { key: "name", label: "Nome", render: (p: any) => <a href={p.url} target="_blank" rel="noopener noreferrer">{p.name} ↗</a> },
+              { key: "headline", label: "Cargo / empresa (do título)", className: "wrap" },
+              { key: "suggestion", label: "E-mail sugerido", render: (p: any) => p.suggestion ? <span className="mono" style={{ fontSize: 12 }}>{p.suggestion.email} · {pct(p.suggestion.confidence, 0)}</span> : "—" },
+              { key: "s", label: "", render: (p: any) => p.suggestion && <Button size="sm" onClick={() => save({ name: p.name, role: p.headline, email: p.suggestion.email, confidence: p.suggestion.confidence, basis: p.suggestion.basis, profileUrl: p.url })}>Salvar como sugerido</Button> },
+            ]} />
+          </Card>}
+          {r.publicEmails.length > 0 && <Card flush title="E-mails do domínio citados publicamente">
+            <Table id="cf-public" rows={r.publicEmails.map((e: any) => ({ ...e, id: e.email }))} cols={[
+              { key: "email", label: "E-mail", render: (e: any) => <span className="mono">{e.email}</span> },
+              { key: "context", label: "Trecho", className: "wrap", render: (e: any) => <span className="faint" style={{ fontSize: 12 }}>{e.context}</span> },
+              { key: "url", label: "Fonte", render: (e: any) => <a href={e.url} target="_blank" rel="noopener noreferrer">abrir ↗</a> },
+            ]} />
+          </Card>}
+          <Note tone="warn">{r.warning}</Note>
+        </>}
+      </div>
+    </Modal>
   );
 }

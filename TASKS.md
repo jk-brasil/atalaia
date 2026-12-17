@@ -6,7 +6,7 @@ _Atualizado em 17/12/2026._
 - [x] Backend completo (API REST, coleta, agenda 24/7, evidências, casos/cadência/aprovações, score, finanças, IA, relatórios, alertas, auditoria).
 - [x] Frontend completo (15 módulos, design system, filtros globais, busca Ctrl+K, temas, mapa, drill-down).
 - [x] Seed de 60 dias simulados (provedor demo, dados fictícios `.example`).
-- [x] Testes de regras críticas (`npm test`: 23/23 no total — core 8, free 7, automation 8) — score, parceiros, aprovação/invalidação, jurídico, evidência, dimensionamento, auditoria.
+- [x] Testes de regras críticas (`npm test`: 28/28 no total — core 8, free 7, automation 8, contactfinder 5) — score, parceiros, aprovação/invalidação, jurídico, evidência, dimensionamento, auditoria.
 - [x] PoC com fornecedores reais (`npm run poc`) — reporta BLOQUEADO sem credenciais.
 - [x] Documentação (CLAUDE.md, REQUIREMENTS.md, ARCHITECTURE.md, README.md).
 
@@ -28,6 +28,11 @@ _Atualizado em 17/12/2026._
 - [x] Testes: `server/tests/automation.test.ts` (8), com fetch e e-mails simulados.
 - [ ] Validar as GAQL com uma conta real (em especial `geographic_view` + `geo_target_city` e `search_term_view`) e conferir os nomes de campo do engine de Transparência do SerpApi.
 - [ ] Confirmar se o e-mail agendado do Google Ads chega como anexo ou como link com login para a caixa escolhida (ajustar o agendamento se for link).
+
+## Localização de contatos por busca booleana (concluído)
+- [x] `server/contactfinder.ts`: strings booleanas (Google `site:linkedin.com/in`, menções `"@dominio"`; LinkedIn só por link manual), execução opcional pelo SerpApi (reserva da cota, evidência `raw_json`), dedução do padrão de e-mail, checagem MX. Sem sondagem SMTP.
+- [x] E-mail deduzido entra como `validation='sugerido'`: fica fora da seleção automática de destinatários (`cases.ts`) e a aprovação recusa destinatário sugerido até alguém clicar em **Validar**.
+- [x] UI: Anunciante → Cadastro e contatos → **Localizar contato**. Testes: `server/tests/contactfinder.test.ts` (5).
 
 ## Bloqueios externos (o que falta para validação real)
 | Item | Falta | Impacto enquanto ausente |

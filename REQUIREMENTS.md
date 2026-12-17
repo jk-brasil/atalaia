@@ -27,4 +27,5 @@ Fonte: especificação "PROJETO — BRAND PROTECTION & COMPETITIVE INTELLIGENCE"
 | Auditoria & saúde | Log encadeado e verificável, saúde operacional | `util.ts`, `pages/Audit.tsx` | ✅ |
 | Opção sem integrações pagas | Coleta assistida (extensão + upload), Auction Insights por CSV, bloqueio de integrações pagas | `capture.ts`, `auction.ts`, `extension/`, `pages/Assisted.tsx`, `pages/Auction.tsx` | ✅ |
 | Coleta automática sem custo e sem depender de pessoas | API do Google Ads (oficial), relatório de leilão por e-mail (IMAP), SerpApi no plano gratuito com trava de cota, Centro de Transparência BR | `googleads.ts`, `mailbox.ts`, `quota.ts`, `transparency.ts`, `automation.ts`, `pages/Automation.tsx` | ✅ (validação real pendente de credenciais) |
+| Associar nome de contato a e-mail (busca booleana LinkedIn/Google) | Buscas montadas + execução no Google via SerpApi; padrão de e-mail do domínio; MX; e-mail sempre "sugerido" até validação humana | `contactfinder.ts`, `AdvertiserDetail.tsx` (Localizar contato) | ✅ |
 | Segurança | Perfis (admin, marketing, jurídico, analista), sessões, auditoria, segredos em .env | `auth.ts` | ✅ |

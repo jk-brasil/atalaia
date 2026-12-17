@@ -25,6 +25,7 @@ import { automationStatus, runJob, JOB_LABEL, type JobId } from "./automation.ts
 import { refreshSerpapiAccount, freeMonitorPlan, FREE_TIER_PROVIDERS, serpapiQuota } from "./quota.ts";
 import { transparencyConfigured, transparencyFor, fetchTransparency } from "./transparency.ts";
 import { googleAdsConfigured } from "./googleads.ts";
+import { findContact, saveSuggestedContact, lookupHistory } from "./contactfinder.ts";
 import { mailboxConfigured } from "./mailbox.ts";
 import { zipSync, strToU8 } from "fflate";
 
@@ -363,6 +364,9 @@ api.put("/advertisers/:id", MARKETING, wrap((req) => {
 api.put("/advertiser-facts/:id", MARKETING, wrap((req) => { update("advertiser_facts", req.params.id, { value: req.body.value, validation: req.body.validation, edited_by: U(req).id }); audit(U(req), "fato.validar", "advertiser_fact", req.params.id, req.body); return { ok: true }; }));
 api.post("/advertisers/:id/contacts", MARKETING, wrap((req) => ({ id: insert("advertiser_contacts", { advertiser_id: req.params.id, ...req.body, source: req.body.source || `Cadastro manual (${U(req).name})`, obtained_at: nowIso(), confidence: req.body.confidence ?? 1, validation: "validado" }) })));
 api.put("/contacts/:id", MARKETING, wrap((req) => { const { name, role, area, email, phone, validation, invalid } = req.body; update("advertiser_contacts", req.params.id, { name, role, area, email, phone, validation, invalid }); return { ok: true }; }));
+api.post("/advertisers/:id/contact-finder", MARKETING, wrap((req) => findContact(U(req), Number(req.params.id), req.body || {})));
+api.get("/advertisers/:id/contact-finder", MARKETING, wrap((req) => lookupHistory(Number(req.params.id))));
+api.post("/advertisers/:id/contacts/suggested", MARKETING, wrap((req) => saveSuggestedContact(U(req), Number(req.params.id), req.body || {})));
 api.delete("/contacts/:id", MARKETING, wrap((req) => { run("DELETE FROM advertiser_contacts WHERE id=?", [req.params.id]); return { ok: true }; }));
 api.post("/advertisers/:id/enrich", MARKETING, wrap(async (req) => { const r = await enrichAdvertiser(Number(req.params.id)); audit(U(req), "anunciante.enriquecer", "advertiser", req.params.id, r); return r; }));
 api.post("/advertisers/:id/domains", MARKETING, wrap((req) => { const d = normalizeDomain(req.body.domain); if (!d) throw new Error("Domínio inválido"); run("INSERT OR REPLACE INTO advertiser_domains (domain, advertiser_id, source, confidence, validated) VALUES (?,?,?,?,1)", [d, req.params.id, `Associação manual (${U(req).name})`, 1]); return { ok: true }; }));

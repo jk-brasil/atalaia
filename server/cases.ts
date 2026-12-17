@@ -92,7 +92,7 @@ export function createCommunication(caseId: number, kind: string, user: any) {
   const tpl = get<any>("SELECT * FROM templates WHERE kind=? AND status='aprovado' ORDER BY version DESC LIMIT 1", [kind])
     || get<any>("SELECT * FROM templates WHERE kind=? ORDER BY version DESC LIMIT 1", [kind]);
   const { vars, attachments, adv } = caseVars(caseId);
-  const contacts = all<any>("SELECT * FROM advertiser_contacts WHERE advertiser_id=? AND invalid=0 AND email IS NOT NULL AND area IN ('marketing','juridico') ORDER BY (validation='validado') DESC, confidence DESC", [adv.id]);
+  const contacts = all<any>("SELECT * FROM advertiser_contacts WHERE advertiser_id=? AND invalid=0 AND email IS NOT NULL AND validation!='sugerido' AND area IN ('marketing','juridico') ORDER BY (validation='validado') DESC, confidence DESC", [adv.id]);
   const recipients = contacts.filter((c) => EMAIL_RE.test(c.email)).slice(0, 3).map((c) => c.email);
   const subject = tpl ? renderTemplate(tpl.subject, vars) : `${COMM_KIND[kind].label} — ${vars.marca}`;
   const body = tpl ? renderTemplate(tpl.body, vars) : "";
@@ -144,6 +144,8 @@ export async function approveAndSend(commId: number, user: any, opts: { force?: 
   if (!recipients.length) throw new Error("Nenhum destinatário válido. Corrija os dados variáveis antes de aprovar.");
   const invalid = recipients.filter((r) => !EMAIL_RE.test(r));
   if (invalid.length) throw new Error(`Destinatários inválidos: ${invalid.join(", ")}`);
+  const unconfirmed = recipients.filter((r) => get("SELECT 1 FROM advertiser_contacts WHERE lower(email)=lower(?) AND validation='sugerido'", [r]));
+  if (unconfirmed.length) throw new Error(`E-mail sugerido (deduzido), ainda não confirmado: ${unconfirmed.join(", ")}. Valide o contato antes de aprovar o envio.`);
   const reval = revalidate(commId);
   if (!reval.ok && !opts.force) {
     update("communications", commId, { status: "revalidacao" });

@@ -159,6 +159,7 @@ CREATE TABLE IF NOT EXISTS gads_geo (date TEXT, geo_id TEXT, city TEXT, uf TEXT,
 CREATE TABLE IF NOT EXISTS gads_hourly (date TEXT, hour INTEGER, impressions INTEGER, clicks INTEGER, cost REAL, is_demo INTEGER DEFAULT 0, synced_at TEXT, PRIMARY KEY(date, hour));
 CREATE TABLE IF NOT EXISTS gads_terms (date TEXT, term TEXT, impressions INTEGER, clicks INTEGER, cost REAL, is_demo INTEGER DEFAULT 0, synced_at TEXT, PRIMARY KEY(date, term));
 CREATE TABLE IF NOT EXISTS geo_targets (geo_id TEXT PRIMARY KEY, name TEXT, canonical TEXT, ibge INTEGER, uf TEXT);
+CREATE TABLE IF NOT EXISTS contact_lookups (id INTEGER PRIMARY KEY, advertiser_id INTEGER, user_id INTEGER, input TEXT, result TEXT, created_at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')));
 CREATE TABLE IF NOT EXISTS mail_messages (message_id TEXT PRIMARY KEY, received_at TEXT, sender TEXT, subject TEXT, status TEXT, detail TEXT, processed_at TEXT);
 CREATE TABLE IF NOT EXISTS transparency_creatives (
   id INTEGER PRIMARY KEY, advertiser_id INTEGER, query TEXT, creative_id TEXT, tc_advertiser_id TEXT, tc_advertiser TEXT, format TEXT, target_domain TEXT,
