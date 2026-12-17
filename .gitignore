@@ -1,0 +1,11 @@
+node_modules
+client/dist
+data/*.db*
+data/evidence
+data/outbox
+data/reports
+.env
+
+*.zip
+data/*
+!data/geo/

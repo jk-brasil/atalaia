@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Atalaia Coletor",
+  "version": "1.0.0",
+  "description": "Registra, com um clique, a página de resultados do Google aberta por você (coleta assistida da plataforma Atalaia). Não faz buscas nem cliques automáticos.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "action": { "default_popup": "popup.html", "default_title": "Atalaia Coletor" },
+  "options_page": "options.html",
+  "incognito": "spanning"
+}

@@ -1,0 +1,15 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Atalaia Coletor — configurações</title><link rel="stylesheet" href="style.css"></head>
+<body class="opt"><div class="wrap">
+  <h1><span class="logo">A</span>Atalaia Coletor — configurações</h1>
+  <p class="muted small">Gere o token em <b>Coleta assistida → Extensão e tokens</b> no portal. O token só permite enviar capturas e ler o roteiro.</p>
+  <label>Endereço do portal</label><input id="serverUrl" placeholder="https://atalaia.suaempresa.com.br">
+  <label>Token pessoal</label><input id="token" placeholder="atl_…" type="password">
+  <label>Sua cidade (onde você faz as buscas)</label><input id="city" placeholder="Digite o nome da cidade" autocomplete="off">
+  <ul id="cities" class="small"></ul>
+  <div class="small muted" id="cityNow"></div>
+  <div class="row" style="margin-top:14px"><button class="btn primary" id="save" style="width:auto">Salvar e testar</button><span id="msg" class="small"></span></div>
+  <div class="box small muted" style="margin-top:18px">
+    <b>Regras de uso</b><br>• A extensão nunca pesquisa, rola resultados para coletar em massa ou clica em anúncios por conta própria.<br>
+    • A localização usada pelo Google é a da sua rede/dispositivo; a cidade informada aqui é registrada como <i>declarada</i>.<br>
+    • Se aparecer CAPTCHA, pare. A plataforma não contorna controles de acesso.<br>• Para ativar em janelas anônimas: chrome://extensions → Detalhes → Permitir no modo anônimo.</div>
+</div><script src="options.js"></script></body></html>
